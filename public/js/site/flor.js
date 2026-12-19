@@ -7,6 +7,10 @@ export function flor() {
   const { loja, situacao } = estado.catalogo;
   const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
   const entrega = situacao.entregaDias.map((d) => DIAS[d]);
+  // dias seguidos viram "de segunda a sexta"
+  const emTexto = (dias) => (dias.length > 2 && dias.every((d, i) => i === 0 || d === dias[i - 1] + 1)
+    ? `de ${DIAS[dias[0]]} a ${DIAS[dias.at(-1)]}`
+    : entrega.join(', '));
   return h('div', { class: 'sobre' },
     cabecalhoPagina('A Flor', 'Empório, fábrica e cafeteria'),
     h('section', { class: 'bloco sobre__historia' },
@@ -19,7 +23,7 @@ export function flor() {
       h('div', { class: 'pilha' },
         h('h2', null, 'Onde e como falar'),
         h('p', null, icone('local'), loja.endereco),
-        h('p', null, icone('moto'), entrega.length ? `Entrega por ${dinheiro(loja.taxaEntrega)} (${entrega.join(', ')})` : 'Sem entrega no momento'),
+        h('p', null, icone('moto'), entrega.length ? `Entrega por ${dinheiro(loja.taxaEntrega)}, ${emTexto(situacao.entregaDias)}` : 'Sem entrega no momento'),
         h('p', null, icone('instagram'), h('a', { href: `https://instagram.com/${loja.instagram}`, target: '_blank', rel: 'noopener' }, `@${loja.instagram}`)),
         linkZap('Olá! Vim pelo site.', 'Chamar no WhatsApp')),
       tabelaHorarios()),

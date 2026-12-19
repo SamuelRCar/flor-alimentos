@@ -1,5 +1,5 @@
 // Balcão: todos os pedidos, andamento, pagamento e impressão.
-import { h, icone, dinheiro, api, vazio, trocar, horaCurta } from '../shared/dom.js';
+import { h, icone, dinheiro, api, avisar, janela, vazio, trocar, horaCurta, dataCurta } from '../shared/dom.js';
 import {
   PAGAMENTOS, nomeCanal, ehFuturo, quandoAgendado, detalhesItem, proximoPasso, mudarPedido, tempoDesde, seloStatus,
   zapCliente, receberPedido, cancelarPedido, imprimir, botaoIcone,
@@ -14,6 +14,43 @@ const FILTROS = {
   todos: ['Tudo de hoje', () => true],
 };
 let filtro = 'andamento';
+
+const normal = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const confere = (p, termo) => normal(`${p.numero} ${p.cliente_nome ?? ''} ${p.cliente_fone ?? ''} ${nomeCanal(p)}`).includes(termo);
+
+/** Fechamento de caixa: o que entrou hoje, por forma de pagamento. */
+async function caixaDoDia() {
+  let d;
+  try {
+    d = await api('GET', '/api/admin/estatisticas?periodo=hoje');
+  } catch (erro) {
+    return avisar(erro.message, 'erro');
+  }
+  const a = d.atual;
+  const tabela = () => h('table', { class: 'caixa' },
+    h('thead', null, h('tr', null, ['Forma', 'Pedidos', 'Valor'].map((t) => h('th', { scope: 'col' }, t)))),
+    h('tbody', null, Object.entries(PAGAMENTOS).map(([id, nome]) => {
+      const x = d.porPagamento.find((y) => y.chave === id);
+      return h('tr', null, h('th', { scope: 'row' }, nome), h('td', null, x?.pedidos ?? 0), h('td', null, dinheiro(x?.valor ?? 0)));
+    })),
+    h('tfoot', null, h('tr', null, h('th', { scope: 'row' }, 'Recebido'), h('td', null, a.pagos), h('td', null, dinheiro(a.faturamento)))));
+  const notas = () => [
+    h('p', null, `A receber: ${dinheiro(a.aReceber)}`),
+    h('p', null, `Ticket médio: ${dinheiro(a.ticket)} · Cancelados: ${a.cancelados}`),
+  ];
+  const j = janela({ titulo: 'Caixa de hoje' });
+  j.corpo.append(tabela(), ...notas());
+  if (d.temDemo) j.corpo.append(h('p', { class: 'ajuda' }, 'Inclui pedidos de demonstração.'));
+  j.pe.append(h('button', {
+    class: 'botao', type: 'button',
+    onClick: () => {
+      let via = document.getElementById('impressao');
+      if (!via) document.body.append(via = h('div', { id: 'impressao' }));
+      trocar(via, h('h1', null, 'Flor Alimentos'), h('p', null, `Caixa de ${dataCurta(Date.now())}, ${horaCurta(Date.now())}`), h('hr'), tabela(), h('hr'), notas());
+      print();
+    },
+  }, icone('imprimir'), 'Imprimir fechamento'));
+}
 
 export function cartaoPedido(p, atualizar) {
   const passo = proximoPasso(p);
@@ -56,17 +93,21 @@ export function balcao(raiz) {
   const abas = h('div', { class: 'segmentos', role: 'group', 'aria-label': 'Filtrar pedidos' });
   const resumo = h('p', { class: 'resumo-topo' });
   let pedidos = [];
+  let busca = '';
 
   function desenhar() {
     trocar(abas, Object.entries(FILTROS).map(([id, [nome, f]]) => h('button', {
       type: 'button', 'aria-pressed': String(id === filtro), onClick: () => { filtro = id; desenhar(); },
     }, nome, h('b', null, pedidos.filter(f).length))));
-    const visiveis = pedidos.filter(FILTROS[filtro][1]);
+    const termo = normal(busca.trim());
+    // buscando, procura em tudo e não só na aba aberta
+    const visiveis = pedidos.filter(termo ? (p) => confere(p, termo) : FILTROS[filtro][1]);
     if (filtro !== 'todos') visiveis.reverse(); // fila: o mais antigo primeiro
     const aReceber = pedidos.filter(FILTROS.receber[1]).reduce((s, p) => s + p.total, 0);
     resumo.textContent = `A receber agora: ${dinheiro(aReceber)}`;
     trocar(lista, visiveis.length ? visiveis.map((p) => cartaoPedido(p, atualizar))
-      : vazio('certo', 'Nada por aqui', 'Os pedidos novos aparecem sozinhos.'));
+      : termo ? vazio('busca', 'Nenhum pedido encontrado', 'A busca olha os pedidos de hoje e os que ainda estão em aberto.')
+        : vazio('certo', 'Nada por aqui', 'Os pedidos novos aparecem sozinhos.'));
   }
 
   async function atualizar() {
@@ -77,7 +118,10 @@ export function balcao(raiz) {
   raiz.append(
     h('header', { class: 'tela__topo' },
       h('div', null, h('h1', null, 'Balcão'), resumo),
-      h('button', { class: 'botao', type: 'button', onClick: () => novoPedido({ aoTerminar: atualizar }) }, icone('mais'), 'Novo pedido')),
+      h('div', { class: 'tela__acoes' },
+        h('input', { class: 'entrada', type: 'search', placeholder: 'Buscar nº, nome ou mesa', 'aria-label': 'Buscar pedido', onInput: (e) => { busca = e.target.value; desenhar(); } }),
+        h('button', { class: 'botao botao--linha', type: 'button', onClick: caixaDoDia }, icone('caixa'), 'Caixa do dia'),
+        h('button', { class: 'botao', type: 'button', onClick: () => novoPedido({ aoTerminar: atualizar }) }, icone('mais'), 'Novo pedido'))),
     abas, lista);
   return { atualizar };
 }

@@ -213,6 +213,10 @@ th, td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--linha); text-ali
 .semana input[type="time"] { min-height: 36px; padding: 0.2rem 0.4rem; min-width: 96px; }
 .semana input[type="checkbox"] { width: 20px; height: 20px; }
 
+/* ---------- caixa do dia ---------- */
+.caixa td, .caixa thead th:not(:first-child) { text-align: right; }
+.caixa tfoot th, .caixa tfoot td { font-weight: 800; font-size: 1.0625rem; border-bottom: 0; }
+
 /* ---------- impressão em 80 mm ---------- */
 #impressao { display: none; }
 @media print {
