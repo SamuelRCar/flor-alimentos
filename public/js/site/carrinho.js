@@ -9,6 +9,8 @@ import { cabecalhoPagina, seloSituacao } from './comum.js';
 
 const escolha = { canal: null, pagamento: 'pix', troco: '', observacao: '', agendar: false, quando: '' };
 const ROTULOS = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
+// fica fora da tela: o carrinho se redesenha sozinho e o botão novo não pode reenviar
+let enviando = false;
 
 function itemSacola(item, indice) {
   const d = detalhar(item);
@@ -73,11 +75,13 @@ export function desenhar(pagina) {
     h('input', { type: 'radio', name: nome, value: valor, checked: atual === valor, disabled: desligado, 'data-foco': `${nome}-${valor}`, onChange: aoMudar }),
     h('span', null, titulo, detalhe && h('small', null, detalhe)));
 
-  const botao = h('button', { class: 'botao botao--amarelo botao--largo', type: 'submit', disabled: problemas || fechado || pausado },
-    `Enviar pedido · ${dinheiro(sub + taxa)}`);
+  const botao = h('button', { class: 'botao botao--amarelo botao--largo', type: 'submit', disabled: enviando || problemas || fechado || pausado },
+    enviando ? 'Enviando...' : `Enviar pedido · ${dinheiro(sub + taxa)}`);
 
   async function enviar(e) {
     e.preventDefault();
+    if (enviando) return;
+    enviando = true;
     const trocoPara = escolha.pagamento === 'dinheiro' && escolha.troco ? centavos(escolha.troco) : null;
     botao.disabled = true;
     botao.textContent = 'Enviando...';
@@ -94,6 +98,7 @@ export function desenhar(pagina) {
         agendadoPara: escolha.agendar && !naMesa ? escolha.quando : undefined,
         itens: sacola(),
       });
+      enviando = false;
       guardarCliente();
       registrarPedido(p);
       Object.assign(escolha, { troco: '', observacao: '', agendar: false, quando: '' });
@@ -101,6 +106,7 @@ export function desenhar(pagina) {
       limparSacola();
       dispatchEvent(new PopStateEvent('popstate'));
     } catch (erro) {
+      enviando = false;
       avisar(erro.message, 'erro');
       if (erro.codigo === 409) await carregarCatalogo().catch(() => {});
       redesenhar();
