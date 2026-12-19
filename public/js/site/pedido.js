@@ -81,7 +81,7 @@ export function pedido(token) {
             p.taxa ? h('div', null, h('dt', null, 'Entrega'), h('dd', null, dinheiro(p.taxa))) : null,
             p.desconto ? h('div', null, h('dt', null, 'Desconto'), h('dd', null, `- ${dinheiro(p.desconto)}`)) : null,
             h('div', { class: 'resumo__total' }, h('dt', null, 'Total'), h('dd', null, dinheiro(p.total))))),
-          linkZap(mensagemZap(p), 'Enviar também pelo WhatsApp'),
+          !['concluido', 'cancelado'].includes(p.status) && linkZap(mensagemZap(p), 'Enviar também pelo WhatsApp'),
           h('a', { class: 'ligacao ligacao--centro', href: '/cardapio' }, 'Fazer outro pedido'))));
   }
 
