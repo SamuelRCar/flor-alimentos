@@ -45,7 +45,7 @@ Variáveis opcionais: `PORT`, `HOST`, `DADOS` (pasta do banco), `ADMIN_SENHA` (s
 4. No **Balcão**, receba o pagamento e abra o **Caixa do dia**.
 5. Em **Hoje**, marque um item como acabou: ele some do site na hora.
 6. Em **Mesas**, mostre o QR da mesa (rodando com `npm run rede`) e peça pelo celular.
-7. Cozinha lotada? O botão **Recebendo pedidos** pausa o site.
+7. Cozinha lotada? O botão **Site no ar**, no menu do painel, pausa os pedidos.
 8. Termine na **Visão geral**: faturamento, ticket médio e gráficos.
 
 ## Pastas

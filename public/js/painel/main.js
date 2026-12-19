@@ -114,7 +114,7 @@ function pintarPausa() {
   botao.classList.toggle('lateral__pausa--ativa', pausado);
   botao.title = pausado ? 'Voltar a receber pedidos pelo site' : 'Pausar pedidos pelo site';
   botao.setAttribute('aria-label', botao.title);
-  botao.lastChild.textContent = pausado ? 'Site pausado' : 'Recebendo pedidos';
+  botao.lastChild.textContent = pausado ? 'Site pausado' : 'Site no ar';
   raiz.querySelector('.painel')?.classList.toggle('painel--pausado', pausado);
 }
 async function lerPausa() {
@@ -151,7 +151,7 @@ function montar() {
       h('nav', { 'aria-label': 'Telas do painel' }, TELAS.map(([c, nome, icon]) => h('a', { href: c }, icone(icon), h('span', null, nome), c === '/painel/balcao' && h('b', { hidden: true })))),
       h('div', { class: 'lateral__pe' },
         h('p', { class: 'conexao', hidden: true }, icone('alerta'), 'Reconectando...'),
-        h('button', { class: 'lateral__botao lateral__pausa', type: 'button', onClick: alternarPausa }, icone('moto'), h('span', null, 'Recebendo pedidos')),
+        h('button', { class: 'lateral__botao lateral__pausa', type: 'button', onClick: alternarPausa }, icone('moto'), h('span', null, 'Site no ar')),
         botaoSom,
         h('a', { class: 'lateral__botao', href: '/', target: '_blank', rel: 'noopener' }, icone('loja'), h('span', null, 'Ver o site')),
         h('button', { class: 'lateral__botao', type: 'button', onClick: async () => { await api('POST', '/api/admin/logout', {}).catch(() => {}); entrar(); } }, icone('sair'), h('span', null, 'Sair')))),
