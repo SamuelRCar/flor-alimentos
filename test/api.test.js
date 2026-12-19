@@ -13,7 +13,7 @@ let cookie = '';
 
 before(async () => {
   db = abrirBanco(':memory:');
-  servidor = criarApp({ db, senha: 'senha-de-teste' });
+  servidor = criarApp({ db, senha: 'senha-de-teste', pedidosPorIpEm10Min: 100 });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${servidor.address().port}`;
 });
@@ -124,13 +124,15 @@ test('item marcado como esgotado não pode ser pedido nem forçando a API', asyn
 });
 
 test('comanda da mesa soma os pedidos, transfere e fecha', async () => {
-  await chamar('POST', '/api/pedidos', pedido({ canal: 'mesa', mesa: 3, pagamento: null }));
+  const codigo = (await chamar('GET', '/api/admin/mesas')).dados[2].codigo;
+  assert.equal((await chamar('POST', '/api/pedidos', pedido({ canal: 'mesa', mesa: 3, codigo, pagamento: null }))).status, 201);
   await chamar('POST', '/api/admin/pedidos', { canal: 'mesa', mesa: 3, itens: [{ produtoId: 'latte', quantidade: 1 }] });
   let mesas = (await chamar('GET', '/api/admin/mesas')).dados;
   assert.equal(mesas[2].total, 480 + 1200);
   assert.equal((await chamar('POST', '/api/admin/mesas/3/transferir', { para: 7 })).status, 200);
-  assert.equal((await chamar('POST', '/api/admin/mesas/7/fechar', {})).status, 400);
-  assert.equal((await chamar('POST', '/api/admin/mesas/7/fechar', { pagamento: 'cartao' })).status, 200);
+  const vistos = (await chamar('GET', '/api/admin/mesas')).dados[6].pedidos.map((p) => p.id);
+  assert.equal((await chamar('POST', '/api/admin/mesas/7/fechar', { pedidos: vistos })).status, 400);
+  assert.equal((await chamar('POST', '/api/admin/mesas/7/fechar', { pagamento: 'cartao', pedidos: vistos })).status, 200);
   mesas = (await chamar('GET', '/api/admin/mesas')).dados;
   assert.equal(mesas[6].total, 0);
 });
@@ -168,15 +170,19 @@ test('cabeçalhos de segurança presentes', async () => {
   assert.equal(r.cabecalhos.get('x-content-type-options'), 'nosniff');
 });
 
-test('fora do horário o pedido é recusado, mas a encomenda é aceita', async () => {
-  const fechado = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, null]));
-  gravarAjustes(db, { modoDemonstracao: false, horarios: { normal: fechado, entregaDias: [], especial: null } });
+test('fora do horário o pedido é recusado, mas a encomenda para quando a loja abre é aceita', async () => {
+  // abre só no dia da semana de daqui a dois dias, das 06h às 18h
+  const alvo = new Date(Date.now() + 2 * 86400000 - 3 * 3600000).toISOString().slice(0, 10);
+  const semana = new Date(`${alvo}T12:00:00Z`).getUTCDay();
+  const tabela = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, d === semana ? ['06:00', '18:00'] : null]));
+  gravarAjustes(db, { modoDemonstracao: false, horarios: { normal: tabela, entregaDias: [], especial: null } });
   assert.equal((await chamar('POST', '/api/pedidos', pedido())).status, 409);
-  const amanha = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16);
-  assert.equal((await chamar('POST', '/api/pedidos', pedido({ agendadoPara: amanha }))).status, 201);
+  assert.equal((await chamar('POST', '/api/pedidos', pedido({ agendadoPara: `${alvo}T10:00` }))).status, 201);
+  assert.equal((await chamar('POST', '/api/pedidos', pedido({ agendadoPara: `${alvo}T03:00` }))).status, 409, 'madrugada');
+  const entrega = pedido({ canal: 'entrega', endereco: { rua: 'A', numero: '1', bairro: 'B' }, agendadoPara: `${alvo}T10:00` });
+  assert.equal((await chamar('POST', '/api/pedidos', entrega)).status, 409, 'dia sem entrega');
   gravarAjustes(db, { modoDemonstracao: true, horarios: AJUSTES.horarios });
 });
-
 test('horário especial de dezembro abre domingo; fora dele, domingo fecha', () => {
   const domingoDezembro = Date.parse('2026-12-20T10:00:00-03:00');
   const domingoJaneiro = Date.parse('2027-01-10T10:00:00-03:00');

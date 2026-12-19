@@ -1,7 +1,7 @@
 // Catálogo carregado, carrinho (guardado no aparelho) e navegação.
 import { api } from '../shared/dom.js';
 
-export const estado = { catalogo: null, mesa: null };
+export const estado = { catalogo: null, mesa: null, codigoMesa: null };
 export const ouvintes = new Set();
 
 const ler = (chave, padrao) => {
@@ -102,14 +102,20 @@ export function registrarPedido(p) {
   gravar('flor.pedidos', [{ token: p.token, numero: p.numero, total: p.total, em: p.criado_em }, ...historico()].slice(0, 8));
 }
 
-// ---------- mesa (QR code da mesa abre /cardapio?mesa=3) ----------
+// ---------- mesa (o QR code da mesa abre /cardapio?mesa=3&c=código) ----------
 export function lerMesa() {
-  const daUrl = Number(new URLSearchParams(location.search).get('mesa'));
-  if (Number.isInteger(daUrl) && daUrl > 0) sessionStorage.setItem('flor.mesa', String(daUrl));
+  const url = new URLSearchParams(location.search);
+  const daUrl = Number(url.get('mesa'));
+  if (Number.isInteger(daUrl) && daUrl > 0 && url.get('c')) {
+    sessionStorage.setItem('flor.mesa', String(daUrl));
+    sessionStorage.setItem('flor.mesaCodigo', url.get('c'));
+  }
   const guardada = Number(sessionStorage.getItem('flor.mesa'));
-  estado.mesa = guardada > 0 && guardada <= estado.catalogo.loja.mesas ? guardada : null;
+  estado.codigoMesa = sessionStorage.getItem('flor.mesaCodigo');
+  estado.mesa = estado.codigoMesa && guardada > 0 && guardada <= estado.catalogo.loja.mesas ? guardada : null;
 }
 export function sairDaMesa() {
   sessionStorage.removeItem('flor.mesa');
+  sessionStorage.removeItem('flor.mesaCodigo');
   estado.mesa = null;
 }

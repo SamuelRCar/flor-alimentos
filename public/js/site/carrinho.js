@@ -84,6 +84,7 @@ export function desenhar(pagina) {
       const p = await api('POST', '/api/pedidos', {
         canal: escolha.canal,
         mesa: naMesa ? estado.mesa : undefined,
+        codigo: naMesa ? estado.codigoMesa : undefined,
         cliente: { nome: cliente.nome, fone: naMesa ? '' : cliente.fone },
         endereco: escolha.canal === 'entrega' ? cliente : undefined,
         pagamento: naMesa ? null : escolha.pagamento,

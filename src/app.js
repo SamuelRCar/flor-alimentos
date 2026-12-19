@@ -17,8 +17,9 @@ function virarDia(db) {
   const hoje = diaLocal(Date.now());
   if (lerAjustes(db).diaAtual === hoje) return;
   transacao(db, () => {
-    db.prepare(`UPDATE produtos SET disponivel_hoje = 1,
-      estoque = CASE WHEN categoria_id IN (SELECT id FROM categorias WHERE area = 'cardapio') THEN NULL ELSE estoque END`).run();
+    // o empório tem estoque próprio e não muda sozinho
+    db.prepare(`UPDATE produtos SET disponivel_hoje = 1, estoque = NULL
+      WHERE categoria_id IN (SELECT id FROM categorias WHERE area = 'cardapio')`).run();
     gravarAjustes(db, { diaAtual: hoje });
   });
 }
@@ -138,18 +139,25 @@ function validarAjustes(dados) {
   return limpo;
 }
 
-export function criarApp({ db, senha, ipsPorProxy = false }) {
+/** `hosts`: nomes aceitos no cabeçalho Host. Sem a lista, aceita qualquer um. */
+export function criarApp({ db, senha, ipsPorProxy = false, hosts = null, pedidosPorIpEm10Min = 20 }) {
   const sal = randomBytes(16);
   const resumoSenha = scryptSync(senha, sal, 32);
   const sessoes = new Map();
   const assinantes = new Set();
   const tentativas = limitador(8, 5 * 60000);
-  const pedidosPorIp = limitador(20, 10 * 60000);
+  const pedidosPorIp = limitador(pedidosPorIpEm10Min, 10 * 60000);
 
   const ip = (req) => (ipsPorProxy && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
 
   function emitir(evento, dados, filtro) {
     for (const a of assinantes) {
+      // sessão vencida ou encerrada deixa de receber
+      if (a.admin && !((sessoes.get(a.sessao) ?? 0) > Date.now())) {
+        a.res.end();
+        assinantes.delete(a);
+        continue;
+      }
       if (!filtro || filtro(a)) a.res.write(`event: ${evento}\ndata: ${JSON.stringify(dados)}\n\n`);
     }
   }
@@ -161,7 +169,13 @@ export function criarApp({ db, senha, ipsPorProxy = false }) {
   const avisarTudo = () => emitir('pedidos', { tipo: 'mudou' }, (a) => a.admin);
 
   function assinar(req, res, dados) {
-    if (assinantes.size > 200) throw new Erro('Muitas conexões.', 503);
+    // o painel tem vagas próprias: visitantes não conseguem lotar o tempo real dele
+    const mesmos = [...assinantes].filter((a) => Boolean(a.admin) === Boolean(dados.admin));
+    const origem = ip(req);
+    const cheio = dados.admin
+      ? mesmos.length >= 30
+      : mesmos.length >= 300 || mesmos.filter((a) => a.ip === origem).length >= 40;
+    if (cheio) throw new Erro('Muitas conexões.', 503);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -169,7 +183,7 @@ export function criarApp({ db, senha, ipsPorProxy = false }) {
       'X-Accel-Buffering': 'no',
     });
     res.write('retry: 3000\n\n');
-    const a = { res, ...dados };
+    const a = { res, ip: origem, ...dados };
     assinantes.add(a);
     const ping = setInterval(() => res.write(': ping\n\n'), 25000);
     req.on('close', () => {
@@ -208,7 +222,10 @@ export function criarApp({ db, senha, ipsPorProxy = false }) {
     if (!p) throw new Erro('Pedido não encontrado.', 404);
     json(res, 200, visaoCliente(p));
   });
-  rota('GET', /^\/api\/pedidos\/([a-f0-9]{32})\/eventos$/, ({ req, res, params }) => assinar(req, res, { token: params[0] }));
+  rota('GET', /^\/api\/pedidos\/([a-f0-9]{32})\/eventos$/, ({ req, res, params }) => {
+    if (!pedidos.obterPorToken(db, params[0])) throw new Erro('Pedido não encontrado.', 404);
+    assinar(req, res, { token: params[0] });
+  });
   rota('GET', /^\/api\/eventos$/, ({ req, res }) => assinar(req, res, {}));
 
   // ---------- login ----------
@@ -225,13 +242,16 @@ export function criarApp({ db, senha, ipsPorProxy = false }) {
     });
   });
   rota('POST', /^\/api\/admin\/logout$/, ({ req, res }) => {
-    sessoes.delete(lerCookie(req, 'flor_sessao'));
+    const id = lerCookie(req, 'flor_sessao');
+    sessoes.delete(id);
+    for (const a of assinantes) if (a.admin && a.sessao === id) a.res.end();
     json(res, 200, { ok: true }, { 'Set-Cookie': 'flor_sessao=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
   });
   rota('GET', /^\/api\/admin\/sessao$/, ({ req, res }) => json(res, 200, { logado: sessaoValida(req) }));
 
   // ---------- painel ----------
-  restrito('GET', /^\/api\/admin\/eventos$/, ({ req, res }) => assinar(req, res, { admin: true }));
+  restrito('GET', /^\/api\/admin\/eventos$/, ({ req, res }) =>
+    assinar(req, res, { admin: true, sessao: lerCookie(req, 'flor_sessao') }));
   restrito('GET', /^\/api\/admin\/pedidos$/, ({ res, url }) => {
     const dia = url.searchParams.get('dia') ?? undefined;
     if (dia && !/^\d{4}-\d{2}-\d{2}$/.test(dia)) throw new Erro('Data inválida.');
@@ -252,9 +272,14 @@ export function criarApp({ db, senha, ipsPorProxy = false }) {
 
   restrito('GET', /^\/api\/admin\/mesas$/, ({ res }) => json(res, 200, pedidos.mesas(db)));
   restrito('POST', /^\/api\/admin\/mesas\/(\d+)\/fechar$/, async ({ req, res, params }) => {
-    const r = pedidos.fecharMesa(db, Number(params[0]), (await lerJson(req)).pagamento);
+    const { pagamento, pedidos: vistos } = await lerJson(req);
+    const r = pedidos.fecharMesa(db, Number(params[0]), pagamento, vistos);
     avisarTudo();
     json(res, 200, r);
+  });
+  restrito('POST', /^\/api\/admin\/mesas\/(\d+)\/codigo$/, ({ res, params }) => {
+    const numero = inteiro(Number(params[0]), 1, lerAjustes(db).mesas, 'mesa');
+    json(res, 200, { codigo: pedidos.codigoMesa(db, numero, { trocarAgora: true }) });
   });
   restrito('POST', /^\/api\/admin\/mesas\/(\d+)\/transferir$/, async ({ req, res, params }) => {
     const r = pedidos.transferirMesa(db, Number(params[0]), (await lerJson(req)).para);
@@ -336,13 +361,17 @@ export function criarApp({ db, senha, ipsPorProxy = false }) {
 
   async function atender(req, res) {
     cabecalhosSeguros(res);
+    // impede que um site de fora alcance o servidor local trocando o próprio DNS
+    if (hosts && !hosts.includes(String(req.headers.host ?? '').replace(/:\d+$/, '').toLowerCase())) {
+      throw new Erro('Endereço não reconhecido.', 421);
+    }
     const url = new URL(req.url, 'http://local');
     const caminho = decodeURIComponent(url.pathname);
 
     if (caminho.startsWith('/api/')) {
       // bloqueia escrita vinda de outro site
       const origem = req.headers.origin;
-      if (req.method !== 'GET' && origem && new URL(origem).host !== req.headers.host) {
+      if (req.method !== 'GET' && origem && URL.parse(origem)?.host !== req.headers.host) {
         throw new Erro('Origem não permitida.', 403);
       }
       virarDia(db);

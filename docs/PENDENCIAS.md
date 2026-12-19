@@ -27,6 +27,18 @@
 - [ ] Backup automático do arquivo de banco (`data/`)
 - [ ] Revisar o texto de privacidade com o nome e o CNPJ corretos
 
+## Proteções do site (conferir se os números servem)
+
+Sem pagamento online, um pedido falso não custa nada a quem faz. Por isso o site tem freios,
+que o painel não tem:
+
+- Pedido de mesa só com o código do QR da mesa (dá para trocar em Mesas)
+- Até 10 unidades de um item com estoque contado, por pedido
+- Até 50 unidades num pedido de mesa e 200 nos outros
+- Até 12 pedidos novos esperando na mesma mesa ou telefone, e 20 pedidos a cada 10 minutos por aparelho ou rede
+
+Antes de abrir para o público vale pensar em confirmar o telefone ou cobrar adiantado nas encomendas grandes.
+
 ## Ficou fora do protótipo (orçar à parte)
 
 - Pagamento online (Pix automático, cartão no site)

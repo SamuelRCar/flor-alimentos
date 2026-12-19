@@ -229,3 +229,5 @@ th, td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--linha); text-ali
   .via__total { font-weight: 700; font-size: 14px; }
   @page { margin: 4mm; }
 }
+
+.pedido-cartao__desfazer { margin-left: 0.6rem; }

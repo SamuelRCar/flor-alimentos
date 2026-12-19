@@ -14,7 +14,7 @@ npm start
 |---|---|
 | Site do cliente | http://localhost:3000 |
 | Painel | http://localhost:3000/painel |
-| Pedido pela mesa 3 | http://localhost:3000/cardapio?mesa=3 |
+| Pedido pela mesa | copie o link na aba **Mesas** do painel (leva o código da mesa) |
 
 Senha do painel no computador local: `flor1234`.
 
@@ -34,7 +34,8 @@ Se o PowerShell disser que `node` ou `npm` não existe, use o caminho completo:
 | `npm run zerar` | Apaga os dados e começa de novo |
 | `npm test` | Roda os testes |
 
-Variáveis opcionais: `PORT`, `HOST`, `DADOS` (pasta do banco), `ADMIN_SENHA` (senha do painel).
+Variáveis opcionais: `PORT`, `HOST`, `DADOS` (pasta do banco), `ADMIN_SENHA` (senha do painel) e
+`HOSTS` (domínios aceitos na hospedagem, ex.: `flor.com.br`).
 
 ## Mostrar para a cliente (roteiro de 5 minutos)
 

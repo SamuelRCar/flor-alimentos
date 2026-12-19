@@ -1,8 +1,8 @@
 // Regras de pedido. Preço, estoque e disponibilidade são sempre decididos aqui,
 // nunca no navegador.
 import { randomBytes } from 'node:crypto';
-import { transacao, lerAjustes } from './db.js';
-import { diaLocal, situacao } from './horarios.js';
+import { transacao, lerAjustes, gravarAjustes } from './db.js';
+import { diaLocal, horaLocal, diaDaSemana, situacao } from './horarios.js';
 
 export class Erro extends Error {
   constructor(mensagem, codigo = 400) {
@@ -15,6 +15,22 @@ export const STATUS = ['novo', 'preparo', 'pronto', 'saiu', 'concluido', 'cancel
 export const PAGAMENTOS = ['pix', 'cartao', 'dinheiro'];
 const CANAIS_SITE = ['entrega', 'retirada', 'mesa'];
 const CANAIS_PAINEL = ['entrega', 'retirada', 'mesa', 'balcao'];
+
+// Freios para o site público: sem pagamento online, um pedido falso não custa nada
+// a quem faz, então ele não pode conseguir zerar o estoque nem lotar a cozinha.
+const LIMITE_UNIDADES = { mesa: 50, outros: 200 };
+const LIMITE_ITEM_COM_ESTOQUE = 10;
+const LIMITE_NA_FILA = 12;
+
+/** Código secreto de cada mesa: vai no QR e prova que o cliente está no salão. */
+export function codigoMesa(db, numero, { trocarAgora = false } = {}) {
+  const codigos = lerAjustes(db).codigosMesas ?? {};
+  if (!codigos[numero] || trocarAgora) {
+    codigos[numero] = randomBytes(4).toString('hex');
+    gravarAjustes(db, { codigosMesas: codigos });
+  }
+  return codigos[numero];
+}
 
 export function texto(valor, max, nome, obrigatorio = false) {
   if (valor === undefined || valor === null || valor === '') {
@@ -76,6 +92,7 @@ function montarItem(db, pedido, adicionaisAtivos) {
     quantidade,
     preco_unit: precoUnit,
     total: precoUnit * quantidade,
+    controlaEstoque: p.estoque !== null,
   };
 }
 
@@ -93,10 +110,28 @@ function baixarEstoque(db, itens) {
   }
 }
 
-function devolverEstoque(db, pedidoId) {
-  const itens = db.prepare('SELECT produto_id, quantidade FROM itens WHERE pedido_id = ?').all(pedidoId);
+function devolverEstoque(db, pedido, agora) {
+  const itens = db.prepare('SELECT produto_id, area, quantidade FROM itens WHERE pedido_id = ?').all(pedido.id);
   const gravar = db.prepare('UPDATE produtos SET estoque = estoque + ? WHERE id = ? AND estoque IS NOT NULL');
-  for (const i of itens) gravar.run(i.quantidade, i.produto_id);
+  const deHoje = pedido.dia === diaLocal(agora);
+  // o estoque do cardápio é por dia: sobra de ontem não entra na conta de hoje
+  for (const i of itens) if (deHoje || i.area === 'loja') gravar.run(i.quantidade, i.produto_id);
+}
+
+function conferirLimites(db, itens, { canal, mesa, fone, agora }) {
+  const chamar = 'Para quantidades maiores, fale com a gente pelo WhatsApp.';
+  const unidades = itens.reduce((s, i) => s + i.quantidade, 0);
+  if (unidades > (canal === 'mesa' ? LIMITE_UNIDADES.mesa : LIMITE_UNIDADES.outros)) throw new Erro(`Pedido grande demais. ${chamar}`);
+  const porProduto = Map.groupBy(itens.filter((i) => i.controlaEstoque), (i) => i.produto_id);
+  for (const lista of porProduto.values()) {
+    if (lista.reduce((s, i) => s + i.quantidade, 0) > LIMITE_ITEM_COM_ESTOQUE) {
+      throw new Erro(`Pelo site são até ${LIMITE_ITEM_COM_ESTOQUE} de ${lista[0].nome}. ${chamar}`);
+    }
+  }
+  const [coluna, valor] = canal === 'mesa' ? ['mesa', mesa] : ['cliente_fone', fone];
+  const naFila = db.prepare(`SELECT COUNT(*) AS n FROM pedidos
+    WHERE ${coluna} = ? AND dia = ? AND status = 'novo' AND pago_em IS NULL AND origem = 'site'`).get(valor, diaLocal(agora)).n;
+  if (naFila >= LIMITE_NA_FILA) throw new Erro('Já há vários pedidos seus esperando. Fale com a gente no balcão ou no WhatsApp.', 429);
 }
 
 export function proximoNumero(db, dia) {
@@ -117,6 +152,9 @@ export function criarPedido(db, entrada, { origem = 'site', agora = Date.now() }
   if (precisaContato && (fone.length < 10 || fone.length > 13)) throw new Erro('WhatsApp inválido. Use o DDD.');
 
   const mesa = canal === 'mesa' ? inteiro(entrada.mesa, 1, ajustes.mesas, 'número da mesa') : null;
+  if (mesa && !painel && entrada.codigo !== codigoMesa(db, mesa)) {
+    throw new Erro('Esse link de mesa não vale mais. Leia o QR code da mesa de novo ou peça no balcão.', 403);
+  }
 
   let endereco = null;
   if (canal === 'entrega') {
@@ -137,6 +175,14 @@ export function criarPedido(db, entrada, { origem = 'site', agora = Date.now() }
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(agendado) || Number.isNaN(quando)) throw new Erro('Data da encomenda inválida.');
     if (quando < agora) throw new Erro('A encomenda precisa ser para uma data futura.');
     if (quando > agora + 90 * 86400000) throw new Erro('Aceitamos encomendas com até 90 dias de antecedência.');
+    if (!painel) {
+      // a data marcada precisa cair num horário em que a loja funciona
+      const nesseDia = situacao(ajustes, quando);
+      const faixa = nesseDia.tabela[diaDaSemana(quando)];
+      const hora = horaLocal(quando);
+      if (!faixa || hora < faixa[0] || hora > faixa[1]) throw new Erro('Nesse dia e horário a Flor está fechada. Escolha outro.', 409);
+      if (canal === 'entrega' && !nesseDia.entregaHoje) throw new Erro('Nesse dia não temos entrega. Escolha retirada ou outra data.', 409);
+    }
   }
 
   if (!painel && !agendado && !ajustes.modoDemonstracao) {
@@ -159,6 +205,7 @@ export function criarPedido(db, entrada, { origem = 'site', agora = Date.now() }
   return transacao(db, () => {
     const adicionais = new Map(db.prepare('SELECT * FROM adicionais WHERE ativo = 1').all().map((a) => [a.id, a]));
     const itens = entrada.itens.map((i) => montarItem(db, i, adicionais));
+    if (!painel) conferirLimites(db, itens, { canal, mesa, fone, agora });
     baixarEstoque(db, itens);
 
     const subtotal = itens.reduce((s, i) => s + i.total, 0);
@@ -239,17 +286,23 @@ export function atualizarPedido(db, id, mudanca, { agora = Date.now() } = {}) {
     const campos = { atualizado_em: agora };
     if (mudanca.status !== undefined) {
       if (!STATUS.includes(mudanca.status)) throw new Erro('Status inválido.');
+      if (p.status === 'concluido' && !['concluido', 'cancelado'].includes(mudanca.status)) {
+        throw new Erro('Esse pedido já foi concluído.', 409);
+      }
       campos.status = mudanca.status;
       if (mudanca.status === 'preparo') campos.preparo_em = p.preparo_em ?? agora;
       if (mudanca.status === 'pronto') campos.pronto_em = agora;
       if (mudanca.status === 'concluido') campos.concluido_em = agora;
       if (mudanca.status === 'cancelado') {
         if (p.pago_em) throw new Erro('Estorne o pagamento antes de cancelar.', 409);
-        devolverEstoque(db, id);
+        devolverEstoque(db, p, agora);
       }
     }
     if (mudanca.pagamento !== undefined) {
       if (!PAGAMENTOS.includes(mudanca.pagamento)) throw new Erro('Forma de pagamento inválida.');
+      if (p.pago_em && mudanca.pagamento !== p.pagamento && mudanca.pago !== false) {
+        throw new Erro('Pedido já pago. Desfaça o pagamento antes de trocar a forma.', 409);
+      }
       campos.pagamento = mudanca.pagamento;
     }
     if (mudanca.desconto !== undefined) {
@@ -282,18 +335,24 @@ export function mesas(db) {
       numero: i + 1,
       pedidos,
       total: pedidos.reduce((s, p) => s + p.total, 0),
+      codigo: codigoMesa(db, i + 1),
       desde: pedidos[0]?.criado_em ?? null,
     };
   });
 }
 
-export function fecharMesa(db, mesa, pagamento, { agora = Date.now() } = {}) {
+/** `vistos` são os pedidos que apareciam na tela de quem está cobrando. */
+export function fecharMesa(db, mesa, pagamento, vistos, { agora = Date.now() } = {}) {
   if (!PAGAMENTOS.includes(pagamento)) throw new Erro('Informe a forma de pagamento.');
   return transacao(db, () => {
+    const abertos = db.prepare(`SELECT id FROM pedidos WHERE mesa = ? AND ${ABERTOS_NA_MESA}`).all(mesa).map((p) => p.id);
+    if (!abertos.length) throw new Erro('Essa mesa não tem conta aberta.', 409);
+    if (!Array.isArray(vistos) || vistos.length !== abertos.length || !abertos.every((id) => vistos.includes(id))) {
+      throw new Erro('A conta da mesa mudou. Confira os itens antes de fechar.', 409);
+    }
     const r = db.prepare(`UPDATE pedidos SET pagamento = ?, pago_em = ?, status = 'concluido',
       concluido_em = ?, atualizado_em = ? WHERE mesa = ? AND ${ABERTOS_NA_MESA}`)
       .run(pagamento, agora, agora, agora, mesa);
-    if (!r.changes) throw new Erro('Essa mesa não tem conta aberta.', 409);
     return { pedidos: Number(r.changes) };
   });
 }

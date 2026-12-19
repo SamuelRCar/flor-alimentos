@@ -46,32 +46,36 @@ export function estatisticas(db, periodo = '7d', agora = Date.now()) {
     return { dia, pedidos: porDiaBruto.get(dia)?.pedidos ?? 0, valor: porDiaBruto.get(dia)?.valor ?? 0 };
   });
 
-  const horas = new Map(todos(`SELECT ${HORA} AS hora, COUNT(*) AS pedidos, SUM(total) AS valor
+  // em todo lugar, "valor" é dinheiro recebido, igual ao faturamento
+  const PAGO = 'COALESCE(SUM(CASE WHEN pago_em IS NOT NULL THEN total END), 0)';
+  const horas = new Map(todos(`SELECT ${HORA} AS hora, COUNT(*) AS pedidos, ${PAGO} AS valor
     FROM pedidos WHERE ${NO_PERIODO} GROUP BY hora`).map((l) => [l.hora, l]));
-  const porHora = Array.from({ length: 15 }, (_, i) => {
-    const hora = i + 5;
+  const primeira = Math.min(6, ...horas.keys());
+  const ultima = Math.max(19, ...horas.keys());
+  const porHora = Array.from({ length: ultima - primeira + 1 }, (_, i) => {
+    const hora = primeira + i;
     return { hora, pedidos: horas.get(hora)?.pedidos ?? 0, valor: horas.get(hora)?.valor ?? 0 };
   });
 
-  const semana = new Map(todos(`SELECT ${SEMANA} AS d, COUNT(*) AS pedidos, SUM(total) AS valor
+  const semana = new Map(todos(`SELECT ${SEMANA} AS d, COUNT(*) AS pedidos, ${PAGO} AS valor
     FROM pedidos WHERE ${NO_PERIODO} GROUP BY d`).map((l) => [l.d, l]));
   const porSemana = Array.from({ length: 7 }, (_, d) => ({
     d, pedidos: semana.get(d)?.pedidos ?? 0, valor: semana.get(d)?.valor ?? 0,
   }));
 
-  const porCanal = todos(`SELECT canal AS chave, COUNT(*) AS pedidos, SUM(total) AS valor
+  const porCanal = todos(`SELECT canal AS chave, COUNT(*) AS pedidos, ${PAGO} AS valor
     FROM pedidos WHERE ${NO_PERIODO} GROUP BY canal ORDER BY valor DESC`);
   const porPagamento = todos(`SELECT pagamento AS chave, COUNT(*) AS pedidos, SUM(total) AS valor
     FROM pedidos WHERE ${NO_PERIODO} AND pago_em IS NOT NULL GROUP BY pagamento ORDER BY valor DESC`);
-  const porCategoria = todos(`SELECT c.nome AS chave, SUM(i.quantidade) AS itens, SUM(i.total) AS valor
+  const porCategoria = todos(`SELECT c.nome AS chave, SUM(i.quantidade) AS itens, COALESCE(SUM(CASE WHEN p.pago_em IS NOT NULL THEN i.total END), 0) AS valor
     FROM itens i JOIN pedidos p ON p.id = i.pedido_id JOIN categorias c ON c.id = i.categoria_id
     WHERE p.criado_em >= ? AND p.criado_em < ? AND p.status <> 'cancelado'
     GROUP BY c.id ORDER BY valor DESC`);
-  const maisVendidos = todos(`SELECT i.nome AS chave, SUM(i.quantidade) AS itens, SUM(i.total) AS valor
+  const maisVendidos = todos(`SELECT i.nome AS chave, SUM(i.quantidade) AS itens, COALESCE(SUM(CASE WHEN p.pago_em IS NOT NULL THEN i.total END), 0) AS valor
     FROM itens i JOIN pedidos p ON p.id = i.pedido_id
     WHERE p.criado_em >= ? AND p.criado_em < ? AND p.status <> 'cancelado'
     GROUP BY i.produto_id ORDER BY itens DESC, valor DESC LIMIT 10`);
-  const topClientes = todos(`SELECT cliente_fone AS fone, MAX(cliente_nome) AS nome, COUNT(*) AS pedidos, SUM(total) AS valor
+  const topClientes = todos(`SELECT cliente_fone AS fone, MAX(cliente_nome) AS nome, COUNT(*) AS pedidos, ${PAGO} AS valor
     FROM pedidos WHERE ${NO_PERIODO} AND cliente_fone <> '' GROUP BY cliente_fone ORDER BY valor DESC LIMIT 8`);
 
   return {

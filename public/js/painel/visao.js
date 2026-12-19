@@ -67,8 +67,8 @@ export function visao(raiz) {
         umDia
           ? ranking({ titulo: 'Vendas por categoria', linhas: d.porCategoria.map((x) => ({ nome: x.chave, valor: x.valor, detalhe: `${x.itens} itens` })), valor: dinheiro })
           : colunas({
-            titulo: 'Vendas por dia da semana',
-            cabecalhos: ['Dia', 'Total vendido'],
+            titulo: 'Faturamento por dia da semana',
+            cabecalhos: ['Dia', 'Faturamento'],
             dados: [1, 2, 3, 4, 5, 6, 0].map((i) => ({ rotulo: SEMANA[i], valor: d.porSemana[i].valor })),
             eixo: curto, valor: dinheiro,
           })),

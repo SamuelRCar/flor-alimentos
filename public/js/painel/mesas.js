@@ -40,7 +40,7 @@ export function mesas(raiz) {
   function preencher(j, numero) {
     const m = lista.find((x) => x.numero === numero);
     if (!m) return;
-    const link = `${location.origin}/cardapio?mesa=${numero}`;
+    const link = `${location.origin}/cardapio?mesa=${numero}&c=${m.codigo}`;
     const ocupada = m.pedidos.length > 0;
     trocar(j.corpo,
       ocupada ? m.pedidos.map((p) => h('section', { class: 'comanda-mesa' },
@@ -55,7 +55,18 @@ export function mesas(raiz) {
       h('div', { class: 'link-mesa' },
         h('span', null, 'Link da mesa (para o QR code)'),
         h('code', null, link),
-        h('button', { class: 'botao botao--linha botao--p', type: 'button', onClick: () => copiar(link) }, icone('copiar'), 'Copiar')),
+        h('button', { class: 'botao botao--linha botao--p', type: 'button', onClick: () => copiar(link) }, icone('copiar'), 'Copiar'),
+        h('button', {
+          class: 'ligacao', type: 'button',
+          onClick: async () => {
+            if (!(await confirmar('Trocar o código da mesa?', 'O link e o QR code antigos param de funcionar. Faça isso se alguém estiver pedindo de fora.', 'Trocar código'))) return;
+            try {
+              await api('POST', `/api/admin/mesas/${numero}/codigo`, {});
+              avisar('Código trocado. Gere o QR code de novo.');
+              atualizar();
+            } catch (erro) { avisar(erro.message, 'erro'); }
+          },
+        }, 'Trocar código')),
       ocupada && h('label', { class: 'campo' }, h('span', null, 'Mudar de mesa'),
         h('select', {
           onChange: async (e) => {
@@ -86,10 +97,12 @@ export function mesas(raiz) {
       desconto: false,
       aoReceber: async ({ pagamento }) => {
         try {
-          await api('POST', `/api/admin/mesas/${m.numero}/fechar`, { pagamento });
+          await api('POST', `/api/admin/mesas/${m.numero}/fechar`, { pagamento, pedidos: m.pedidos.map((p) => p.id) });
         } catch (erro) {
           avisar(erro.message, 'erro');
-          return false;
+          if (erro.codigo !== 409) return false;
+          atualizar(); // a conta mudou: mostra de novo antes de cobrar
+          return 'mudou';
         }
         j.fechar();
         atualizar();

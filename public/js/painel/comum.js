@@ -81,10 +81,13 @@ export function receber({ titulo, total, desconto = true, forma, aoReceber }) {
   const botao = h('button', { class: 'botao', type: 'button' }, 'Confirmar pagamento');
   botao.addEventListener('click', async () => {
     botao.disabled = true;
-    if (await aoReceber({ pagamento, desconto: abatimento })) {
-      j.fechar();
-      avisar('Pagamento registrado.');
-    } else botao.disabled = false;
+    const resultado = await aoReceber({ pagamento, desconto: abatimento });
+    if (!resultado) {
+      botao.disabled = false;
+      return;
+    }
+    j.fechar();
+    if (resultado !== 'mudou') avisar('Pagamento registrado.');
   });
   j.pe.append(botao);
   atualizar();
@@ -101,6 +104,11 @@ export function receberPedido(p, aoTerminar) {
       return ok;
     },
   });
+}
+
+export async function desfazerPagamento(p, aoTerminar) {
+  if (!(await confirmar('Desfazer o pagamento?', `O pedido nº ${p.numero} volta para "a receber" e sai do faturamento.`, 'Desfazer'))) return;
+  if (await mudarPedido(p.id, { pago: false })) aoTerminar?.();
 }
 
 export async function cancelarPedido(p, aoTerminar) {

@@ -70,7 +70,28 @@ export function cozinha(raiz) {
           onClick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
         }, 'Tela cheia'))),
     colunas);
-  return { atualizar };
+
+  // mantém a tela da cozinha acesa (só funciona em localhost ou HTTPS)
+  let trava = null;
+  let saiu = false;
+  const acordar = async () => {
+    if (saiu || document.visibilityState !== 'visible') return;
+    try {
+      trava = await navigator.wakeLock?.request('screen');
+      if (saiu) trava?.release();
+    } catch { /* bateria fraca ou navegador sem suporte */ }
+  };
+  document.addEventListener('visibilitychange', acordar);
+  acordar();
+
+  return {
+    atualizar,
+    sair() {
+      saiu = true;
+      document.removeEventListener('visibilitychange', acordar);
+      trava?.release().catch(() => {});
+    },
+  };
 }
 
 export { icone };

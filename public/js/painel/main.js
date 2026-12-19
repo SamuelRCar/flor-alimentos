@@ -55,6 +55,7 @@ function tratar(erro) {
 async function abrir(caminho) {
   const tela = TELAS.find(([c]) => c === caminho) ?? TELAS[0];
   const alvo = h('div', { class: `tela__dentro tela--${tela[2]}` });
+  atual?.sair?.();
   trocar(principal, alvo);
   atual = tela[3](alvo);
   document.title = `${tela[1]} · Painel Flor`;
@@ -86,6 +87,8 @@ function escutar() {
     if (d.tipo === 'novo') {
       tocar();
       avisar(`Pedido novo nº ${d.numero}`);
+      // com a aba escondida, o título avisa
+      if (document.hidden && !document.title.startsWith('●')) document.title = `● Pedido novo · ${document.title}`;
       if (location.pathname !== '/painel/balcao') marcarPendentes(pendentes + 1);
     }
     atualizar();
@@ -166,6 +169,9 @@ addEventListener('click', (e) => {
   scrollTo(0, 0);
 });
 addEventListener('popstate', () => atual && abrir(location.pathname));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) document.title = document.title.replace('● Pedido novo · ', '');
+});
 
 api('GET', '/api/admin/sessao')
   .then((s) => (s.logado ? montar() : entrar()))

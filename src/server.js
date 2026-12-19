@@ -1,9 +1,9 @@
 import { mkdirSync, rmSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, hostname } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { abrirBanco } from './db.js';
+import { abrirBanco, lerAjustes } from './db.js';
 import { gerarDemo } from './demo.js';
 import { criarApp } from './app.js';
 
@@ -27,17 +27,21 @@ if (!db.prepare('SELECT 1 AS x FROM pedidos LIMIT 1').get() && !args.has('--sem-
 const soLocal = host === '127.0.0.1' || host === 'localhost' || host === '::1';
 const senha = process.env.ADMIN_SENHA || (soLocal ? 'flor1234' : randomBytes(5).toString('hex'));
 
-criarApp({ db, senha }).listen(porta, host, () => {
+// Nomes pelos quais o servidor atende. Na hospedagem, informe o domínio em HOSTS.
+const extras = (process.env.HOSTS ?? '').toLowerCase().split(',').map((h) => h.trim()).filter(Boolean);
+const daMaquina = Object.values(networkInterfaces()).flat()
+  .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+const locais = ['localhost', '127.0.0.1', '[::1]'];
+const hosts = soLocal || rede
+  ? [...locais, ...(rede ? [...daMaquina, hostname().toLowerCase()] : []), ...extras]
+  : extras.length ? [...locais, ...extras] : null;
+
+criarApp({ db, senha, hosts }).listen(porta, host, () => {
   console.log(`\nFlor Alimentos no ar`);
   console.log(`  Site:    http://localhost:${porta}`);
   console.log(`  Painel:  http://localhost:${porta}/painel`);
   if (!process.env.ADMIN_SENHA) console.log(`  Senha do painel: ${senha}`);
-  if (rede) {
-    for (const lista of Object.values(networkInterfaces())) {
-      for (const i of lista ?? []) {
-        if (i.family === 'IPv4' && !i.internal) console.log(`  No celular (mesmo Wi-Fi): http://${i.address}:${porta}`);
-      }
-    }
-  }
+  if (rede) for (const ip of daMaquina) console.log(`  No celular (mesmo Wi-Fi): http://${ip}:${porta}`);
+  if (lerAjustes(db).modoDemonstracao) console.log('  Modo demonstração ligado: aceita pedidos a qualquer hora (Ajustes).');
   console.log('');
 });

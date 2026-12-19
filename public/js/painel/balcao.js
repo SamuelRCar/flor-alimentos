@@ -2,7 +2,7 @@
 import { h, icone, dinheiro, api, avisar, janela, vazio, trocar, horaCurta, dataCurta } from '../shared/dom.js';
 import {
   PAGAMENTOS, nomeCanal, ehFuturo, quandoAgendado, detalhesItem, proximoPasso, mudarPedido, tempoDesde, seloStatus,
-  zapCliente, receberPedido, cancelarPedido, imprimir, botaoIcone,
+  zapCliente, receberPedido, cancelarPedido, desfazerPagamento, imprimir, botaoIcone,
 } from './comum.js';
 import { novoPedido } from './novo-pedido.js';
 
@@ -77,7 +77,8 @@ export function cartaoPedido(p, atualizar) {
     p.observacao && h('p', { class: 'observacao' }, p.observacao),
     h('p', { class: 'pedido-cartao__total' },
       h('span', null,
-        p.pago_em ? h('span', { class: 'selo selo--ok' }, `Pago · ${PAGAMENTOS[p.pagamento]}`)
+        p.pago_em ? [h('span', { class: 'selo selo--ok' }, `Pago · ${PAGAMENTOS[p.pagamento]}`),
+          h('button', { class: 'ligacao pedido-cartao__desfazer', type: 'button', onClick: () => desfazerPagamento(p, atualizar) }, 'Desfazer')]
           : aberto ? h('span', { class: 'selo' }, p.pagamento ? `A receber · ${PAGAMENTOS[p.pagamento]}${p.troco_para ? `, troco p/ ${dinheiro(p.troco_para)}` : ''}` : 'A receber') : null),
       h('strong', null, dinheiro(p.total))),
     aberto && h('footer', null,
