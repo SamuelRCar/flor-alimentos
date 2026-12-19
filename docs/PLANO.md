@@ -48,8 +48,8 @@ prepara, cobra e acompanha os números. Visual seguindo o cardápio impresso.
 - [x] 4. Painel administrativo
 - [x] 5. Testes no navegador (celular e computador)
 - [x] 6. Revisão de segurança, design e acessibilidade (Opus: 10 achados, todos corrigidos)
-- [ ] 7. Rodadas de melhoria: busca e caixa do dia, QR das mesas, pausar o site, tempo de espera
-- [ ] 8. Documentação e entrega
+- [x] 7. Rodadas de melhoria: busca e caixa do dia, QR das mesas, pausar o site, tempo de espera
+- [x] 8. Documentação e entrega
 
 ## Onde usar o Opus
 
