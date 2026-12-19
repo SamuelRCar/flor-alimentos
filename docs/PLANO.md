@@ -51,6 +51,17 @@ prepara, cobra e acompanha os números. Visual seguindo o cardápio impresso.
 - [ ] 7. Rodadas de melhoria
 - [ ] 8. Documentação e entrega
 
+## Onde usar o Opus
+
+Só onde um segundo olhar mais forte paga o custo (gasta mais do limite):
+
+1. **Revisão de segurança e regras de negócio** (depois da etapa 5): um único
+   revisor Opus, só leitura, em `src/`. É onde um erro custa dinheiro ou expõe dados.
+2. Antes de ir para produção (fora do protótipo): arquitetura de hospedagem,
+   pagamento online e backup.
+
+O resto (telas, textos, ajustes) segue no modelo atual, um agente só.
+
 ## Como saber que funcionou
 
 - Testes automáticos (`npm test`) passando.

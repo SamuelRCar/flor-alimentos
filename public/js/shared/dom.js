@@ -121,6 +121,9 @@ export function avisar(mensagem, tipo = 'ok') {
   // dentro de uma janela aberta o aviso precisa ficar na camada dela
   const janela = [...document.querySelectorAll('dialog[open]')].at(-1);
   (janela ?? document.body).append(area);
+  // no máximo dois avisos, sem repetir o mesmo
+  [...area.children].filter((x) => x.textContent === mensagem).forEach((x) => x.remove());
+  while (area.childElementCount > 1) area.firstChild.remove();
   const aviso = h('div', { class: `aviso${tipo === 'erro' ? ' aviso--erro' : ''}` }, icone(tipo === 'erro' ? 'alerta' : 'certo'), mensagem);
   area.append(aviso);
   setTimeout(() => {

@@ -94,11 +94,15 @@ export async function arquivo(res, raiz, caminho) {
   if (!tipo) return false;
   const info = await stat(alvo).catch(() => null);
   if (!info?.isFile()) return false;
-  res.writeHead(200, {
-    'Content-Type': tipo,
-    'Content-Length': info.size,
-    'Cache-Control': tipo.startsWith('image/') ? 'public, max-age=86400' : 'no-cache',
-  });
+  // o navegador sempre pergunta se mudou; se não mudou, a resposta é um 304 vazio
+  const etag = `W/"${info.size}-${Math.round(info.mtimeMs)}"`;
+  const cache = { ETag: etag, 'Cache-Control': 'no-cache' };
+  if (res.req?.headers['if-none-match'] === etag) {
+    res.writeHead(304, cache);
+    res.end();
+    return true;
+  }
+  res.writeHead(200, { 'Content-Type': tipo, 'Content-Length': info.size, ...cache });
   createReadStream(alvo).pipe(res);
   return true;
 }

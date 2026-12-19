@@ -73,6 +73,7 @@ body[data-rota="cardapio"] .avisos, body[data-rota="loja"] .avisos, body[data-ro
 .titulo a { font-weight: 700; font-size: 0.875rem; }
 
 .destaques { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 1rem; overflow-x: auto; padding: 0.75rem 0.5rem 1rem; margin-inline: -0.5rem; scroll-snap-type: x proximity; }
+@media (hover: none), (max-width: 700px) { .destaques { scrollbar-width: none; } }
 .destaque { position: relative; scroll-snap-align: start; }
 .destaque__abrir { display: grid; justify-items: start; gap: 0.5rem; align-content: start; width: 100%; height: 100%; padding: 0; border: 0; background: none; text-align: left; }
 .destaque__abrir .mancha { width: 100%; }
@@ -217,7 +218,7 @@ fieldset.quadro legend + * { clear: both; }
 .etapas li::before { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 3px; background: var(--linha); }
 .etapas li:first-child::before { display: none; }
 .etapas li.feita::before, .etapas li.atual::before { background: var(--marrom); }
-.etapas__marca { position: relative; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; border: 3px solid var(--linha); background: var(--papel); }
+.etapas__marca { position: relative; z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; border: 3px solid var(--linha); background: var(--papel); }
 .etapas .feita .etapas__marca { border-color: var(--marrom); background: var(--marrom); color: #fff; }
 .etapas .atual .etapas__marca { border-color: var(--marrom); background: var(--amarelo); color: var(--marrom-escuro); animation: pulso 1.8s ease-in-out infinite; }
 .etapas .atual { color: var(--marrom); }

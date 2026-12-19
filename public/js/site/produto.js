@@ -12,7 +12,8 @@ export function adicionarRapido(produto) {
   avisar(`${produto.nome} no carrinho.`);
 }
 
-export function abrirProduto(produto, { item, indice } = {}) {
+// oConfirmar é usado pelo painel, que monta o pedido sem passar pelo carrinho.
+export function abrirProduto(produto, { item, indice, aoConfirmar } = {}) {
   const editando = indice !== undefined;
   const escolha = {
     varianteId: item?.varianteId ?? produto.variantes[0].id,
@@ -23,7 +24,7 @@ export function abrirProduto(produto, { item, indice } = {}) {
   };
   const j = janela({ titulo: produto.nome });
   const fim = esgotado(produto);
-  const imagem = foto(produto);
+  const imagem = produto.imagem && foto(produto); // foto da categoria não representa o produto
 
   const saida = h('output', { 'aria-live': 'polite' }, escolha.quantidade);
   const botao = h('button', { class: 'botao', type: 'button', disabled: fim, onClick: confirmar });
@@ -56,9 +57,10 @@ export function abrirProduto(produto, { item, indice } = {}) {
       observacao: escolha.observacao.trim(),
       quantidade: escolha.quantidade,
     };
+    j.fechar();
+    if (aoConfirmar) return aoConfirmar(novo);
     if (editando) substituir(indice, novo);
     else adicionar(novo);
-    j.fechar();
     avisar(editando ? 'Item atualizado.' : `${produto.nome} no carrinho.`);
   }
 
