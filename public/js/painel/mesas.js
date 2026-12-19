@@ -2,6 +2,26 @@
 import { h, icone, dinheiro, api, avisar, janela, confirmar, trocar, horaCurta, copiar } from '../shared/dom.js';
 import { detalhesItem, seloStatus, tempoDesde, receber, imprimir, cancelarPedido } from './comum.js';
 import { novoPedido } from './novo-pedido.js';
+import { svgQr } from '../shared/qr.js';
+
+const linkDaMesa = (m) => `${location.origin}/cardapio?mesa=${m.numero}&c=${m.codigo}`;
+// um QR apontando para "localhost" não abre no celular do cliente
+const soNesteComputador = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const AVISO_LOCAL = 'Aberto por "localhost", o QR não funciona no celular. Rode "npm run rede" e abra o painel pelo endereço que aparecer.';
+
+/** Folha A4 com o QR de todas as mesas, para recortar e colar. */
+function imprimirQrs(lista) {
+  let folha = document.getElementById('folha-qr');
+  if (!folha) document.body.append(folha = h('div', { id: 'folha-qr' }));
+  trocar(folha, lista.map((m) => h('figure', null,
+    h('img', { src: '/img/logo.png', alt: '' }),
+    h('strong', null, `Mesa ${m.numero}`),
+    svgQr(linkDaMesa(m), `QR da mesa ${m.numero}`),
+    h('figcaption', null, 'Aponte a câmera do celular para pedir'))));
+  document.body.classList.add('imprimindo-qr');
+  addEventListener('afterprint', () => document.body.classList.remove('imprimindo-qr'), { once: true });
+  folha.querySelector('img').decode().catch(() => {}).then(() => print());
+}
 
 export function mesas(raiz) {
   const grade = h('ul', { class: 'mesas' });
@@ -40,7 +60,7 @@ export function mesas(raiz) {
   function preencher(j, numero) {
     const m = lista.find((x) => x.numero === numero);
     if (!m) return;
-    const link = `${location.origin}/cardapio?mesa=${numero}&c=${m.codigo}`;
+    const link = linkDaMesa(m);
     const ocupada = m.pedidos.length > 0;
     trocar(j.corpo,
       ocupada ? m.pedidos.map((p) => h('section', { class: 'comanda-mesa' },
@@ -53,7 +73,9 @@ export function mesas(raiz) {
         : h('p', null, 'Mesa livre. Lance o primeiro pedido ou mostre o link abaixo para o cliente pedir pelo celular.'),
       ocupada && h('p', { class: 'valor-grande' }, dinheiro(m.total)),
       h('div', { class: 'link-mesa' },
-        h('span', null, 'Link da mesa (para o QR code)'),
+        h('span', null, 'QR code e link da mesa'),
+        h('div', { class: 'link-mesa__qr' }, svgQr(link, `QR da mesa ${numero}`)),
+        soNesteComputador() && h('p', { class: 'ajuda' }, AVISO_LOCAL),
         h('code', null, link),
         h('button', { class: 'botao botao--linha botao--p', type: 'button', onClick: () => copiar(link) }, icone('copiar'), 'Copiar'),
         h('button', {
@@ -111,7 +133,17 @@ export function mesas(raiz) {
     });
   }
 
-  raiz.append(h('header', { class: 'tela__topo' }, h('div', null, h('h1', null, 'Mesas'), resumo)), grade);
+  raiz.append(
+    h('header', { class: 'tela__topo' },
+      h('div', null, h('h1', null, 'Mesas'), resumo),
+      h('button', {
+        class: 'botao botao--linha', type: 'button',
+        onClick: async () => {
+          if (soNesteComputador() && !(await confirmar('Este QR não vai abrir no celular', AVISO_LOCAL, 'Imprimir mesmo assim'))) return;
+          imprimirQrs(lista);
+        },
+      }, icone('imprimir'), 'Imprimir QR das mesas')),
+    grade);
   return { atualizar };
 }
 

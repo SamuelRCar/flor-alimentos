@@ -14,6 +14,12 @@
 - [ ] Chave Pix
 - [ ] Sanduíche de pão de queijo com mortadela e torta gelada: entram no cardápio? Por quanto?
 
+## Testar com o celular
+
+- [ ] **Escanear um QR de mesa** (rodar 
+pm run rede, abrir o painel pelo endereço de rede, ir em Mesas). O gerador é próprio e passou nos testes, mas não foi lido por uma câmera de verdade
+- [ ] Imprimir uma comanda na impressora do balcão
+
 ## Melhorar o material
 
 - [ ] Fotos de verdade dos produtos (as atuais são recortes das fotos do cardápio plastificado)
@@ -45,5 +51,4 @@ Antes de abrir para o público vale pensar em confirmar o telefone ou cobrar adi
 - Nota fiscal
 - Envio automático de mensagem pelo WhatsApp (API oficial)
 - Impressora térmica ligada direto (hoje imprime pelo navegador, em 80 mm)
-- QR code impresso por mesa (o link de cada mesa já está pronto no painel)
 - Usuários separados para balcão, cozinha e dona

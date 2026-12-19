@@ -217,11 +217,27 @@ th, td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--linha); text-ali
 .caixa td, .caixa thead th:not(:first-child) { text-align: right; }
 .caixa tfoot th, .caixa tfoot td { font-weight: 800; font-size: 1.0625rem; border-bottom: 0; }
 
+/* ---------- QR das mesas ---------- */
+.link-mesa__qr { width: 180px; padding: 4px; border-radius: 8px; background: #fff; }
+.link-mesa__qr svg { display: block; width: 100%; height: auto; }
+#folha-qr { display: none; }
+@media print {
+  body.imprimindo-qr { width: auto; }
+  body.imprimindo-qr > *:not(#folha-qr) { display: none !important; }
+  body.imprimindo-qr #folha-qr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  #folha-qr figure { display: grid; justify-items: center; gap: 2mm; margin: 0; padding: 4mm; border: 1px dashed #999; break-inside: avoid; color: #000; text-align: center; }
+  #folha-qr img { width: 30mm; height: auto; padding: 2mm 4mm; border-radius: 3mm; background: #47201a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #folha-qr strong { font-size: 18pt; }
+  #folha-qr svg { width: 44mm; height: 44mm; }
+  #folha-qr figcaption { font-size: 9pt; }
+}
+
 /* ---------- impressão em 80 mm ---------- */
 #impressao { display: none; }
 @media print {
-  body > *:not(#impressao) { display: none !important; }
+  body:not(.imprimindo-qr) > *:not(#impressao) { display: none !important; }
   body { background: #fff; }
+  body.imprimindo-qr #impressao { display: none !important; }
   #impressao { display: block; width: 72mm; color: #000; font: 12px/1.35 "Segoe UI", sans-serif; }
   #impressao h1 { font-size: 16px; }
   #impressao hr { border: 0; border-top: 1px dashed #000; }
