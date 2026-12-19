@@ -42,13 +42,13 @@ prepara, cobra e acompanha os números. Visual seguindo o cardápio impresso.
 
 ## Etapas
 
-- [ ] 1. Base: identidade, imagens, banco, catálogo, regras de pedido
-- [ ] 2. API, login, tempo real e testes
-- [ ] 3. Site do cliente
-- [ ] 4. Painel administrativo
-- [ ] 5. Testes no navegador (celular e computador)
-- [ ] 6. Revisão de segurança, design e acessibilidade
-- [ ] 7. Rodadas de melhoria
+- [x] 1. Base: identidade, imagens, banco, catálogo, regras de pedido
+- [x] 2. API, login, tempo real e testes
+- [x] 3. Site do cliente
+- [x] 4. Painel administrativo
+- [x] 5. Testes no navegador (celular e computador)
+- [x] 6. Revisão de segurança, design e acessibilidade (Opus: 10 achados, todos corrigidos)
+- [ ] 7. Rodadas de melhoria: busca e caixa do dia, QR das mesas, pausar o site, tempo de espera
 - [ ] 8. Documentação e entrega
 
 ## Onde usar o Opus

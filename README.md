@@ -44,7 +44,9 @@ Variáveis opcionais: `PORT`, `HOST`, `DADOS` (pasta do banco), `ADMIN_SENHA` (s
 3. Toque em **Começar** e **Pronto**: o celular do cliente atualiza sozinho.
 4. No **Balcão**, receba o pagamento e abra o **Caixa do dia**.
 5. Em **Hoje**, marque um item como acabou: ele some do site na hora.
-6. Termine na **Visão geral**: faturamento, ticket médio e gráficos.
+6. Em **Mesas**, mostre o QR da mesa (rodando com `npm run rede`) e peça pelo celular.
+7. Cozinha lotada? O botão **Recebendo pedidos** pausa o site.
+8. Termine na **Visão geral**: faturamento, ticket médio e gráficos.
 
 ## Pastas
 
