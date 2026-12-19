@@ -1,0 +1,10 @@
+{
+  "name": "Flor Alimentos",
+  "short_name": "Flor",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f0eb",
+  "theme_color": "#6e342c",
+  "icons": [{ "src": "/img/icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

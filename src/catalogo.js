@@ -9,7 +9,7 @@ const escolha = (id, nome, opcoes) => ({ id, nome, opcoes });
 export const CATEGORIAS = [
   // id, nome, subtitulo, area, estacao, imagem
   ['quitandas', 'Quitandas', 'Aprecie sem moderação', 'cardapio', 'balcao', 'pao-de-queijo'],
-  ['trenzim', 'Trenzim Diferente', 'Saboreie com tranquilidade', 'cardapio', 'cozinha', 'sanduiche'],
+  ['trenzim', 'Trenzim Diferente', 'Saboreie com tranquilidade', 'cardapio', 'cozinha', 'paes'],
   ['salgados', 'Salgados', 'Feitos aqui na Flor', 'cardapio', 'cozinha', 'quitandas'],
   ['pizzas', 'Pizzas', 'Individual ou bandeja com 4 minis', 'cardapio', 'cozinha', 'pizzas'],
   ['doces', 'Bolos e Rosquinhas', 'Gostinho de casa de vó', 'cardapio', 'balcao', 'bolo-fatia'],
@@ -52,7 +52,7 @@ const LISTA = [
   ['trenzim', 'crosta-crocante', 'Pão com Crosta Crocante', 'Crosta crocante de requeijão', un(900), { escolhas: [pao] }],
   ['trenzim', 'queijo-quente', 'Queijo Quente Assado', 'Queijo minas derretido e crocante', un(900), { escolhas: [pao] }],
   ['trenzim', 'misto-tradicional', 'Misto Quente Tradicional', 'Pão de forma, presunto, muçarela, orégano e requeijão', un(1000)],
-  ['trenzim', 'misto-flor', 'Misto Quente Flor', 'Pão de forma, tomate, orégano, presunto, queijo, frango e requeijão', un(1350), { destaque: 1 }],
+  ['trenzim', 'misto-flor', 'Misto Quente Flor', 'Pão de forma, tomate, orégano, presunto, queijo, frango e requeijão', un(1350)],
   ['trenzim', 'misto-duplo', 'Misto Quente Duplo Flor', '2 camadas de recheio: tomate, orégano, presunto, queijo, frango e requeijão', un(1800)],
   ['trenzim', 'omelete-simples', 'Omelete Simples', '2 ovos batidos', un(1000)],
   ['trenzim', 'omelete-flor', 'Omelete Flor', '3 ovos, presunto, muçarela e orégano', un(1350)],
@@ -61,9 +61,9 @@ const LISTA = [
   ['trenzim', 'sanduiche-natural', 'Sanduíche Natural Flor', 'Recheado com patê de frango', un(1200), { escolhas: [escolha('pao', 'Qual pão?', ['Pão de cebola', 'Pão de queijo', 'Pão de forma'])] }],
   ['trenzim', 'frances-chapa', 'Pão Francês na Chapa', 'Com manteiga', un(400)],
   ['trenzim', 'queijo-racleteira', 'Queijo Assado na Racleteira', 'Com toque de melado de cana ou mel', un(500), { escolhas: [escolha('calda', 'Melado ou mel?', ['Melado de cana', 'Mel'])] }],
-  ['trenzim', 'pdq-da-casa', 'Pão de Queijo da Casa', '120g, recheado na hora', un(1200), { destaque: 1, imagem: 'sanduiche', escolhas: [escolha('recheio', 'Qual recheio?', ['Carne seca', 'Muçarela', 'Queijo minas'])] }],
+  ['trenzim', 'pdq-da-casa', 'Pão de Queijo da Casa', '120g, recheado na hora', un(1200), { destaque: 1, imagem: 'pdq-aberto', escolhas: [escolha('recheio', 'Qual recheio?', ['Carne seca', 'Muçarela', 'Queijo minas'])] }],
 
-  ['salgados', 'torta-frango', 'Torta de Frango', 'Fatia', un(1300), { destaque: 1 }],
+  ['salgados', 'torta-frango', 'Torta de Frango', 'Fatia', un(1300)],
   ['salgados', 'torta-palmito', 'Torta de Palmito', 'Fatia', un(1300)],
   ['salgados', 'torta-pao-forma', 'Torta de Pão de Forma', 'Presunto e queijo, fatia', un(800)],
   ['salgados', 'salgados-diversos', 'Salgados Diversos', 'Consulte os sabores do dia', un(950)],
@@ -118,7 +118,7 @@ const LISTA = [
 
   ['sucos', 'laranja', 'Suco Natural de Laranja', '', tam(['300ml', 1200], ['Jarra 500ml', 1400], ['Jarra 1L', 2700]), { imagem: 'sucos' }],
   ['sucos', 'suco-verde', 'Suco Verde', '300ml', un(1600)],
-  ['sucos', 'limonada', 'Limonada Suíça', '300ml', un(1000), { imagem: 'limonada' }],
+  ['sucos', 'limonada', 'Limonada Suíça', '300ml', un(1000), { destaque: 1, imagem: 'limonada' }],
   ['sucos', 'maracuja', 'Suco Natural de Maracujá', '300ml', un(1000)],
   ['sucos', 'kapo', 'Kapo Del Valle', '200ml', un(300)],
   ['sucos', 'del-valle', 'Del Valle', '', tam(['Lata 290ml', 490], ['1L', 990])],
@@ -140,7 +140,7 @@ const LISTA = [
   ['outras', 'monster', 'Energético Monster', '', un(1100)],
   ['outras', 'powerade', 'Powerade', '', un(560)],
   ['outras', 'tonica', 'Schweppes Tônica', '', un(400)],
-  ['outras', 'soda-italiana', 'Soda Italiana', '300ml', un(1300), { imagem: 'soda' }],
+  ['outras', 'soda-italiana', 'Soda Italiana', '300ml', un(1300), { destaque: 1, imagem: 'soda' }],
 
   // Loja (empório): preços ILUSTRATIVOS até a Flor enviar a tabela.
   ['congelados', 'cong-tradicional', 'Pão de Queijo Congelado Tradicional', 'Pacote de 1 kg, direto para o forno', un(3200), { exemplo: 1, estoque: 24, destaque: 1, imagem: 'congelado' }],
