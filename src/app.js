@@ -34,6 +34,15 @@ function lerProdutos(db, { todos = false } = {}) {
   }));
 }
 
+/** Tempo médio de preparo hoje, para avisar o cliente. Só com pelo menos 3 pedidos. */
+function esperaHoje(db) {
+  const r = db.prepare(`SELECT COUNT(*) AS n, AVG(pronto_em - criado_em) AS ms FROM (
+    SELECT pronto_em, criado_em FROM pedidos
+    WHERE dia = ? AND pronto_em > criado_em AND agendado_para IS NULL ORDER BY pronto_em DESC LIMIT 15)`)
+    .get(diaLocal(Date.now()));
+  return r.n >= 3 ? Math.min(90, Math.max(5, Math.round(r.ms / 60000))) : null;
+}
+
 function catalogo(db) {
   const a = lerAjustes(db);
   const s = situacao(a);
@@ -41,6 +50,7 @@ function catalogo(db) {
     loja: {
       nome: a.nome, whatsapp: a.whatsapp, instagram: a.instagram, endereco: a.endereco,
       chavePix: a.chavePix, taxaEntrega: a.taxaEntrega, mesas: a.mesas, demonstracao: a.modoDemonstracao,
+      pausado: Boolean(a.pausado), esperaMin: esperaHoje(db),
     },
     situacao: s,
     categorias: db.prepare('SELECT * FROM categorias ORDER BY ordem').all(),
@@ -122,6 +132,7 @@ function validarAjustes(dados) {
   if (dados.taxaEntrega !== undefined) limpo.taxaEntrega = inteiro(dados.taxaEntrega, 0, 100000, 'taxa de entrega');
   if (dados.mesas !== undefined) limpo.mesas = inteiro(dados.mesas, 1, 80, 'quantidade de mesas');
   if (dados.modoDemonstracao !== undefined) limpo.modoDemonstracao = Boolean(dados.modoDemonstracao);
+  if (dados.pausado !== undefined) limpo.pausado = Boolean(dados.pausado);
   if (dados.horarios !== undefined) {
     const h = dados.horarios;
     const especial = h.especial ? {

@@ -58,6 +58,7 @@ export function desenhar(pagina) {
   const taxa = escolha.canal === 'entrega' ? loja.taxaEntrega : 0;
   const sub = subtotal();
   const problemas = sacola().some((i) => detalhar(i).problema);
+  const pausado = loja.pausado && !escolha.agendar;
   const fechado = !situacao.aberto && !loja.demonstracao && !escolha.agendar;
 
   const redesenhar = () => {
@@ -72,7 +73,7 @@ export function desenhar(pagina) {
     h('input', { type: 'radio', name: nome, value: valor, checked: atual === valor, disabled: desligado, 'data-foco': `${nome}-${valor}`, onChange: aoMudar }),
     h('span', null, titulo, detalhe && h('small', null, detalhe)));
 
-  const botao = h('button', { class: 'botao botao--amarelo botao--largo', type: 'submit', disabled: problemas || fechado },
+  const botao = h('button', { class: 'botao botao--amarelo botao--largo', type: 'submit', disabled: problemas || fechado || pausado },
     `Enviar pedido · ${dinheiro(sub + taxa)}`);
 
   async function enviar(e) {
@@ -158,6 +159,8 @@ export function desenhar(pagina) {
             h('div', { class: 'resumo__total' }, h('dt', null, 'Total'), h('dd', null, dinheiro(sub + taxa)))),
           problemas && h('p', { class: 'selo selo--erro' }, 'Ajuste os itens marcados para continuar'),
           fechado && h('p', { class: 'selo' }, 'Estamos fechados: escolha "Encomenda"'),
+          pausado && h('p', { class: 'selo' }, naMesa ? 'Pedidos pausados: chame no balcão' : 'Pedidos pausados por um momento'),
+          !pausado && !fechado && !escolha.agendar && loja.esperaMin && h('p', { class: 'ajuda' }, `Hoje os pedidos ficam prontos em cerca de ${loja.esperaMin} min.`),
           loja.demonstracao && !situacao.aberto && h('p', { class: 'ajuda' }, 'Modo demonstração: o pedido é aceito mesmo fora do horário.'),
           botao,
           h('p', { class: 'ajuda' }, 'Usamos seus dados só para atender o pedido. ', h('a', { href: '/flor#privacidade' }, 'Como cuidamos deles'))))));

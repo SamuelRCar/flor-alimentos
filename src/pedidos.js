@@ -185,6 +185,9 @@ export function criarPedido(db, entrada, { origem = 'site', agora = Date.now() }
     }
   }
 
+  if (!painel && !agendado && ajustes.pausado) {
+    throw new Erro('Os pedidos pelo site estão pausados por um momento. Chame no balcão ou no WhatsApp.', 409);
+  }
   if (!painel && !agendado && !ajustes.modoDemonstracao) {
     const s = situacao(ajustes, agora);
     if (!s.aberto) throw new Erro('A Flor está fechada agora. Você pode agendar como encomenda.', 409);

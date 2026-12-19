@@ -62,6 +62,8 @@ export function pedido(token) {
           h('p', { class: 'pedido__frase' }, p.status === 'novo' && p.agendado_para ? 'Sua encomenda está anotada.' : FRASES[p.status]),
           p.agendado_para && h('p', null, `Encomenda para ${new Date(`${p.agendado_para}:00-03:00`).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}`),
           p.status !== 'cancelado' && etapas(p),
+          ['novo', 'preparo'].includes(p.status) && !p.agendado_para && estado.catalogo.loja.esperaMin
+            && h('p', null, `Hoje os pedidos ficam prontos em cerca de ${estado.catalogo.loja.esperaMin} min.`),
           h('p', { class: 'ajuda' }, 'Esta página atualiza sozinha.')),
         p.pagamento === 'pix' && !p.pago && h('section', { class: 'quadro' },
           h('h2', null, 'Pague com Pix'),

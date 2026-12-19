@@ -15,6 +15,9 @@ body { font-size: 0.9375rem; }
 .lateral__botao:hover { background: rgb(255 255 255 / 0.1); }
 .lateral__botao[aria-pressed="false"] { opacity: 0.6; }
 .lateral__botao span { display: none; }
+.lateral__pausa--ativa, .lateral__pausa--ativa:hover { background: var(--amarelo); color: var(--marrom-escuro); }
+.lateral__pausa::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: #5fd08c; }
+.lateral__pausa--ativa::before { background: var(--erro); }
 .conexao { display: flex; align-items: center; gap: 0.4rem; color: var(--amarelo); font-size: 0.8125rem; font-weight: 700; }
 
 @media (max-width: 999px) {

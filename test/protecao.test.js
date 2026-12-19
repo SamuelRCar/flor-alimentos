@@ -120,6 +120,21 @@ test('gráfico por hora não perde pedidos de madrugada ou de noite', () => {
   assert.equal(e.porHora.reduce((s, h) => s + h.valor, 0), 0, 'nada foi pago ainda');
 });
 
+test('pausar o site barra o pedido imediato, mas não a encomenda nem o balcão', () => {
+  gravarAjustes(db, { pausado: true });
+  assert.throws(() => noSite(), { codigo: 409 });
+  assert.throws(() => naMesa(5), { codigo: 409 });
+  const balcao = criarPedido(db, { canal: 'balcao', itens: [{ produtoId: 'latte', quantidade: 1 }] }, { origem: 'painel' });
+  assert.equal(balcao.status, 'novo');
+  const agora = Date.parse('2026-12-21T09:00:00-03:00');
+  const encomenda = criarPedido(db, {
+    canal: 'retirada', cliente: { nome: 'Teste', fone: '37922220000' }, pagamento: 'pix',
+    agendadoPara: '2026-12-22T10:00', itens: [{ produtoId: 'latte', quantidade: 1 }],
+  }, { origem: 'site', agora });
+  assert.equal(encomenda.agendado_para, '2026-12-22T10:00');
+  gravarAjustes(db, { pausado: false });
+});
+
 test('nome de Host desconhecido é recusado (DNS rebinding)', async () => {
   const r = await chamar('POST', '/api/admin/login', { senha: 'senha-de-teste' }, { Host: 'malicioso.example', Origin: 'http://malicioso.example' });
   assert.equal(r.status, 421);

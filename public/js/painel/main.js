@@ -1,5 +1,5 @@
 // Casca do painel: login, abas, tempo real e aviso sonoro.
-import { h, icone, api, avisar, trocar, vazio, campo } from '../shared/dom.js';
+import { h, icone, api, avisar, confirmar, trocar, vazio, campo } from '../shared/dom.js';
 import { visao } from './visao.js';
 import { balcao } from './balcao.js';
 import { cozinha } from './cozinha.js';
@@ -94,6 +94,7 @@ function escutar() {
     atualizar();
   });
   fonte.addEventListener('cardapio', () => {
+    lerPausa();
     if (['/painel/hoje', '/painel/cardapio', '/painel/emporio'].includes(location.pathname)) atualizar();
   });
   fonte.onopen = () => raiz.querySelector('.conexao')?.setAttribute('hidden', '');
@@ -103,6 +104,33 @@ function escutar() {
     const s = await api('GET', '/api/admin/sessao').catch(() => null);
     if (s && !s.logado) entrar();
   };
+}
+
+/** Liga e desliga os pedidos do site (cozinha lotada, por exemplo). */
+let pausado = false;
+function pintarPausa() {
+  const botao = raiz.querySelector('.lateral__pausa');
+  if (!botao) return;
+  botao.classList.toggle('lateral__pausa--ativa', pausado);
+  botao.title = pausado ? 'Voltar a receber pedidos pelo site' : 'Pausar pedidos pelo site';
+  botao.setAttribute('aria-label', botao.title);
+  botao.lastChild.textContent = pausado ? 'Site pausado' : 'Recebendo pedidos';
+  raiz.querySelector('.painel')?.classList.toggle('painel--pausado', pausado);
+}
+async function lerPausa() {
+  const a = await api('GET', '/api/admin/ajustes').catch(() => null);
+  if (!a) return;
+  pausado = Boolean(a.pausado);
+  pintarPausa();
+}
+async function alternarPausa() {
+  if (!pausado && !(await confirmar('Pausar os pedidos do site?', 'Ninguém consegue enviar pedido pelo site até você voltar. O painel e as encomendas continuam funcionando.', 'Pausar pedidos'))) return;
+  try {
+    await api('PUT', '/api/admin/ajustes', { pausado: !pausado });
+    pausado = !pausado;
+    pintarPausa();
+    avisar(pausado ? 'Pedidos do site pausados.' : 'O site voltou a receber pedidos.');
+  } catch (erro) { tratar(erro); }
 }
 
 function montar() {
@@ -123,11 +151,13 @@ function montar() {
       h('nav', { 'aria-label': 'Telas do painel' }, TELAS.map(([c, nome, icon]) => h('a', { href: c }, icone(icon), h('span', null, nome), c === '/painel/balcao' && h('b', { hidden: true })))),
       h('div', { class: 'lateral__pe' },
         h('p', { class: 'conexao', hidden: true }, icone('alerta'), 'Reconectando...'),
+        h('button', { class: 'lateral__botao lateral__pausa', type: 'button', onClick: alternarPausa }, icone('moto'), h('span', null, 'Recebendo pedidos')),
         botaoSom,
         h('a', { class: 'lateral__botao', href: '/', target: '_blank', rel: 'noopener' }, icone('loja'), h('span', null, 'Ver o site')),
         h('button', { class: 'lateral__botao', type: 'button', onClick: async () => { await api('POST', '/api/admin/logout', {}).catch(() => {}); entrar(); } }, icone('sair'), h('span', null, 'Sair')))),
     principal));
   escutar();
+  lerPausa();
   abrir(location.pathname.replace(/\/+$/, ''));
 }
 
