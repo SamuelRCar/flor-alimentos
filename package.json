@@ -1,0 +1,16 @@
+{
+  "name": "flor-alimentos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Protótipo Nexo: site de pedidos e painel da Flor Alimentos",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "rede": "node src/server.js --rede",
+    "zerar": "node src/server.js --zerar",
+    "test": "node --test"
+  }
+}
